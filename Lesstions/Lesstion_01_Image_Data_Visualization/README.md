@@ -1,5 +1,22 @@
 # IMAGE DATA VISUALIZATION
 
+## Table of Contents
+
+- [1. Introduction](#1-introduction)
+- [2. The Role of Image Data Visualization](#2-the-role-of-image-data-visualization)
+- [3. The Process of Image Data Visualization](#3-the-process-of-image-data-visualization)
+  - [3.1 Image Reading](#31-image-reading)
+  - [3.2 Image Display](#32-image-display)
+  - [3.3 Size Checking](#33-size-checking)
+  - [3.4 Label Verification](#34-label-verification)
+  - [3.5 Histogram Analysis](#35-histogram-analysis)
+  - [3.6 RGB Analysis](#36-rgb-analysis)
+  - [3.7 Annotation Checking](#37-annotation-checking)
+  - [3.8 Data Augmentation](#38-data-augmentation)
+  - [3.9 Feature Visualization](#39-feature-visualization)
+  - [3.10 Model Explainability](#310-model-explainability)
+- [4. Summary of the Image Data Visualization Pipeline](#summary-of-the-image-data-visualization-pipeline)
+
 ## 1 Introduction
 
 - In **Computer Vision task**, the primary data consists mainly image or videos. The quality of the image dataset directly affects the performance of machine learning and deep learning models. Before proceeding with preprocessing or model training, data visualization is an important step that helps researchers better understand the characteristics of the dataset, detect anomalies, and evaluate data quality
@@ -49,13 +66,17 @@ image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 ```
 
 - How to Read Image Data:
+
 * Image reading from image path:
+
 ```python
 import cv2
 image = cv2.imread("image.jpg")
 image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 ```
-* Image reading from folder:
+
+- Image reading from folder:
+
 ```python
 from glob import glob
 import cv2
@@ -79,12 +100,12 @@ Image display is the first visual inspection step after loading images into memo
 
 ## Functions
 
-* Verify that images are loaded successfully.
-* Detect corrupted or unreadable images.
-* Check image orientation.
-* Observe brightness and contrast.
-* Identify image artifacts.
-* Confirm that RGB/BGR conversion is correct.
+- Verify that images are loaded successfully.
+- Detect corrupted or unreadable images.
+- Check image orientation.
+- Observe brightness and contrast.
+- Identify image artifacts.
+- Confirm that RGB/BGR conversion is correct.
 
 ---
 
@@ -94,20 +115,20 @@ This is one of the simplest but most important quality control steps.
 
 Without displaying images, researchers may unknowingly train models on:
 
-* Broken images
-* Wrong color channels
-* Rotated images
-* Completely black images
-* Incorrect preprocessing
+- Broken images
+- Wrong color channels
+- Rotated images
+- Completely black images
+- Incorrect preprocessing
 
 ---
 
 ## When should it be applied?
 
-* Immediately after reading images.
-* Before preprocessing.
-* After data augmentation.
-* Before model training.
+- Immediately after reading images.
+- Before preprocessing.
+- After data augmentation.
+- Before model training.
 
 ---
 
@@ -146,11 +167,11 @@ Image size checking analyzes the dimensions and resolution of every image.
 
 ## Functions
 
-* Find inconsistent image sizes.
-* Compute average width and height.
-* Detect extremely small images.
-* Detect extremely large images.
-* Estimate GPU memory requirements.
+- Find inconsistent image sizes.
+- Compute average width and height.
+- Detect extremely small images.
+- Detect extremely large images.
+- Estimate GPU memory requirements.
 
 ---
 
@@ -160,9 +181,9 @@ CNNs require fixed input sizes.
 
 Examples:
 
-* ResNet → 224×224
-* EfficientNet → 224×224
-* YOLO → 640×640
+- ResNet → 224×224
+- EfficientNet → 224×224
+- YOLO → 640×640
 
 If image sizes vary significantly, preprocessing becomes necessary.
 
@@ -224,10 +245,10 @@ Verify that image labels are correct and complete.
 
 ## Functions
 
-* Check missing labels.
-* Check duplicated labels.
-* Detect incorrect annotations.
-* Analyze class balance.
+- Check missing labels.
+- Check duplicated labels.
+- Detect incorrect annotations.
+- Analyze class balance.
 
 ---
 
@@ -245,9 +266,9 @@ Before training.
 
 Especially important for:
 
-* Classification
-* Detection
-* Segmentation
+- Classification
+- Detection
+- Segmentation
 
 ---
 
@@ -289,10 +310,10 @@ Analyze pixel intensity distributions.
 
 Histograms help detect:
 
-* Underexposed images
-* Overexposed images
-* Low contrast
-* High contrast
+- Underexposed images
+- Overexposed images
+- Low contrast
+- High contrast
 
 ---
 
@@ -302,9 +323,9 @@ Useful when selecting preprocessing techniques.
 
 For example:
 
-* Histogram Equalization
-* CLAHE
-* Contrast enhancement
+- Histogram Equalization
+- CLAHE
+- Contrast enhancement
 
 ---
 
@@ -343,10 +364,10 @@ Analyze color information.
 
 ## Functions
 
-* Examine Red distribution.
-* Examine Green distribution.
-* Examine Blue distribution.
-* Detect color imbalance.
+- Examine Red distribution.
+- Examine Green distribution.
+- Examine Blue distribution.
+- Detect color imbalance.
 
 ---
 
@@ -356,10 +377,10 @@ Some datasets are highly color-dependent.
 
 Examples:
 
-* Plant disease
-* Medical imaging
-* Satellite imagery
-* Food recognition
+- Plant disease
+- Medical imaging
+- Satellite imagery
+- Food recognition
 
 ---
 
@@ -401,18 +422,18 @@ Verify annotation quality.
 
 Object Detection:
 
-* Bounding boxes
-* Coordinates
-* Missing boxes
+- Bounding boxes
+- Coordinates
+- Missing boxes
 
 Segmentation:
 
-* Masks
-* Polygon boundaries
+- Masks
+- Polygon boundaries
 
 Keypoints:
 
-* Landmark locations
+- Landmark locations
 
 ---
 
@@ -465,12 +486,12 @@ Increase dataset diversity.
 
 Common transformations:
 
-* Flip
-* Rotate
-* Crop
-* Scale
-* Brightness
-* Noise
+- Flip
+- Rotate
+- Crop
+- Scale
+- Brightness
+- Noise
 
 ---
 
@@ -519,9 +540,9 @@ Visualize features learned by CNNs.
 
 ## Functions
 
-* Observe convolution filters.
-* Visualize feature maps.
-* Understand extracted patterns.
+- Observe convolution filters.
+- Visualize feature maps.
+- Understand extracted patterns.
 
 ---
 
@@ -568,12 +589,12 @@ Explain why a deep learning model makes a particular prediction.
 
 Common explainability methods include:
 
-* Grad-CAM
-* Grad-CAM++
-* Score-CAM
-* SHAP
-* LIME
-* Attention Maps
+- Grad-CAM
+- Grad-CAM++
+- Score-CAM
+- SHAP
+- LIME
+- Attention Maps
 
 ---
 
@@ -583,10 +604,10 @@ Model explainability is essential in high-stakes applications where understandin
 
 Examples include:
 
-* Medical diagnosis
-* Autonomous driving
-* Industrial inspection
-* Security systems
+- Medical diagnosis
+- Autonomous driving
+- Industrial inspection
+- Security systems
 
 It increases trust in the model, helps detect bias or failure cases, and supports debugging and model improvement.
 
@@ -594,10 +615,10 @@ It increases trust in the model, helps detect bias or failure cases, and support
 
 ## When should it be applied?
 
-* After model training.
-* During model evaluation.
-* Before deploying models in critical applications.
-* When interpreting incorrect predictions.
+- After model training.
+- During model evaluation.
+- Before deploying models in critical applications.
+- When interpreting incorrect predictions.
 
 ---
 
@@ -629,14 +650,15 @@ The resulting heatmap highlights the image regions that contributed most to the 
 
 # Summary of the Image Data Visualization Pipeline
 
-| Step                      | Primary Purpose                                                  | Importance                                                     | Typical Stage                        |
-| ------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------ |
-| **Image Display**         | Verify image loading and appearance                              | Ensure images are correctly read and displayed                 | Immediately after image reading      |
-| **Size Checking**         | Analyze image dimensions and resolution                          | Standardize input size for deep learning models                | Before preprocessing                 |
-| **Label Verification**    | Validate labels and inspect class distribution                   | Prevent training on incorrect or imbalanced labels             | Before training                      |
-| **Histogram Analysis**    | Examine pixel intensity distribution                             | Guide contrast enhancement and brightness correction           | Before preprocessing                 |
-| **RGB Analysis**          | Analyze color channel distributions                              | Understand color characteristics and normalization needs       | Before preprocessing                 |
-| **Annotation Checking**   | Verify bounding boxes, masks, or keypoints                       | Ensure annotation quality for detection and segmentation tasks | Before training                      |
-| **Data Augmentation**     | Generate diverse training samples                                | Improve generalization and reduce overfitting                  | During training only                 |
-| **Feature Visualization** | Visualize learned feature maps and filters                       | Understand feature extraction and debug CNNs                   | During or after training             |
-| **Model Explainability**  | Interpret model predictions with heatmaps or attribution methods | Increase transparency, trust, and error analysis               | After training and during evaluation |
+| Step                      | Primary Purpose                                                  | Importance                                                                                         | Typical Stage                        |
+| ------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **Image Reading**         | Load image data from files or directories into memory            | Ensure images are successfully loaded and converted into a usable format for subsequent processing | Immediately after data collection    |
+| **Image Display**         | Verify image loading and appearance                              | Ensure images are correctly read and displayed                                                     | Immediately after image reading      |
+| **Size Checking**         | Analyze image dimensions and resolution                          | Standardize input size for deep learning models                                                    | Before preprocessing                 |
+| **Label Verification**    | Validate labels and inspect class distribution                   | Prevent training on incorrect or imbalanced labels                                                 | Before training                      |
+| **Histogram Analysis**    | Examine pixel intensity distribution                             | Guide contrast enhancement and brightness correction                                               | Before preprocessing                 |
+| **RGB Analysis**          | Analyze color channel distributions                              | Understand color characteristics and normalization needs                                           | Before preprocessing                 |
+| **Annotation Checking**   | Verify bounding boxes, masks, or keypoints                       | Ensure annotation quality for detection and segmentation tasks                                     | Before training                      |
+| **Data Augmentation**     | Generate diverse training samples                                | Improve generalization and reduce overfitting                                                      | During training only                 |
+| **Feature Visualization** | Visualize learned feature maps and filters                       | Understand feature extraction and debug CNNs                                                       | During or after training             |
+| **Model Explainability**  | Interpret model predictions with heatmaps or attribution methods | Increase transparency, trust, and error analysis                                                   | After training and during evaluation |
