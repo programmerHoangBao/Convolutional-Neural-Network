@@ -1,0 +1,6 @@
+opencv-python
+matplotlib
+matplotlib
+scikit-learn
+torch
+torchvision
