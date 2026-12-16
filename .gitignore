@@ -1,4 +1,6 @@
 /venv
+/.venv
 /data/test
 /data/train
 /temp.py
+__pycache__/

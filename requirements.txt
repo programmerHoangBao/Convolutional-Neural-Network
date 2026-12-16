@@ -1,6 +1,3 @@
-opencv-python
-matplotlib
-matplotlib
-scikit-learn
-torch
-torchvision
+opencv-python==5.1.0.95
+matplotlib==3.11.2
+scikit-learn==1.10.0

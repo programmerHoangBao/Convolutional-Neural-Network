@@ -1,497 +1,141 @@
-# CNN Image Classification for COVID-19, Normal, and Pneumonia
+# CNN Classification of Chest X-Ray Images
 
 ## Table of Contents
 
 - [1. Overview](#1-overview)
 - [2. Data](#2-data)
-  - [2.1 Dataset Classes](#21-dataset-classes)
-  - [2.2 Directory Structure](#22-directory-structure)
-  - [2.3 Image Characteristics](#23-image-characteristics)
-  - [2.4 Image Resizing](#24-image-resizing)
-- [3. CNN Model Architecture](#3-cnn-model-architecture)
-- [4. Training Method](#4-training-method)
-  - [4.1 DataLoader](#41-dataloader)
-  - [4.2 Loss Function](#42-loss-function)
-  - [4.3 Optimizer: SGD](#43-optimizer-sgd)
-  - [4.4 Training Configuration](#44-training-configuration)
-- [5. Achieved Results](#5-achieved-results)
-  - [5.1 Overall Performance](#51-overall-performance)
-  - [5.2 Performance by Class](#52-performance-by-class)
-  - [5.3 Interpretation](#53-interpretation)
-- [6. Project Pipeline](#6-project-pipeline)
-- [7. Technologies](#7-technologies)
-- [8. Conclusion](#8-conclusion)
-- [9. Installation Guide](#9-installation-guide)
+- [3. Model Architecture](#3-model-architecture)
+- [4. Training Methodology](#4-training-methodology)
+- [5. Results](#5-results)
+- [6. How to Run the Program](#6-how-to-run-the-program)
+- [Project Index](#project-index)
+
+## Project Index
+
+| File                                                                   | Purpose                                                                                            |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`main.py`](main.py)                                                   | Application entry point: prepares data, trains and saves the model, then runs example predictions. |
+| [`configs/config.py`](configs/config.py)                               | Dataset, training, and model output settings.                                                      |
+| [`models/cnn_model.py`](models/cnn_model.py)                           | CNN architecture definition.                                                                       |
+| [`services/prepare_data_service.py`](services/prepare_data_service.py) | Dataset transforms and data loaders.                                                               |
+| [`services/train_service.py`](services/train_service.py)               | Training loop, test evaluation, and report/history/checkpoint saving.                              |
+| [`services/predict_service.py`](services/predict_service.py)           | Single-image and folder prediction.                                                                |
+| [`services/model_service.py`](services/model_service.py)               | Model weights, checkpoints, and training history persistence.                                      |
+| [`requirements.txt`](requirements.txt)                                 | Python package dependencies.                                                                       |
 
 ## 1. Overview
 
-This project implements a **Convolutional Neural Network (CNN)** using **PyTorch** to classify chest X-ray images into three categories:
+This project trains a PyTorch convolutional neural network (CNN) to classify chest X-ray images into three categories: **COVID-19**, **Normal**, and **Pneumonia**. It includes data loading and preprocessing, model training and evaluation, saving model artifacts, and example predictions for an image or folder.
 
-* **COVID-19**
-* **Normal**
-* **Pneumonia**
+The dataset is the [Chest X-Ray COVID19 Pneumonia dataset](https://www.kaggle.com/datasets/prashant268/chest-xray-covid19-pneumonia/data). This project is intended for educational and research use. Its predictions are not a medical diagnosis and should not guide clinical decisions.
 
-The dataset is obtained from Kaggle:
+## 2. Data
 
-**Dataset:** [Chest X-Ray COVID19 Pneumonia](https://www.kaggle.com/datasets/prashant268/chest-xray-covid19-pneumonia/data)
+The dataset contains 6,432 images in `ImageFolder` layout:
 
-The main objective is to build a deep learning model that can automatically learn visual patterns from chest X-ray images and classify them into the corresponding disease category.
+| Class       | Training images | Test images |
+| ----------- | --------------: | ----------: |
+| `COVID19`   |             460 |         116 |
+| `NORMAL`    |           1,266 |         317 |
+| `PNEUMONIA` |           3,418 |         855 |
+| **Total**   |       **5,144** |   **1,288** |
 
-This type of image classification problem can help demonstrate how CNNs can be applied to **medical image analysis**, particularly as a research and educational approach for distinguishing different conditions from chest X-ray images.
-
-> **Disclaimer:** This project is for educational and research purposes only. The model should not be used as a medical diagnostic system or as a replacement for professional clinical evaluation.
-
----
-
-# 2. Data
-
-## 2.1 Dataset Classes
-
-The dataset contains three classes:
+Download and extract the dataset so the project has this directory structure:
 
 ```text
-COVID19
-NORMAL
-PNEUMONIA
-```
-
-The dataset is divided into separate training and testing sets.
-
-### Training Set
-
-| Class     | Number of Images |
-| --------- | ---------------: |
-| COVID-19  |              460 |
-| Normal    |            1,266 |
-| Pneumonia |            3,418 |
-| **Total** |        **5,144** |
-
-### Test Set
-
-| Class     | Number of Images |
-| --------- | ---------------: |
-| COVID-19  |              116 |
-| Normal    |              317 |
-| Pneumonia |              855 |
-| **Total** |        **1,288** |
-
-Therefore, the complete dataset used in this project contains:
-
-```text
-Training images: 5,144
-Testing images:  1,288
-Total images:    6,432
-```
-
-The dataset is **imbalanced**, with Pneumonia being the majority class.
-
-In the training set:
-
-```text
-COVID19    → 460 images
-NORMAL     → 1,266 images
-PNEUMONIA  → 3,418 images
-```
-
-This imbalance should be considered when interpreting the model's performance. Therefore, metrics such as **precision, recall, and F1-score** are evaluated in addition to accuracy.
-
----
-
-## 2.2 Directory Structure
-
-The dataset is organized according to the `ImageFolder` format used by PyTorch:
-
-```text
-Data/
+data/
 ├── train/
 │   ├── COVID19/
-│   │   ├── image_001.jpg
-│   │   ├── image_002.jpg
-│   │   └── ...
-│   │
 │   ├── NORMAL/
-│   │   ├── image_001.jpg
-│   │   ├── image_002.jpg
-│   │   └── ...
-│   │
 │   └── PNEUMONIA/
-│       ├── image_001.jpg
-│       ├── image_002.jpg
-│       └── ...
-│
 └── test/
     ├── COVID19/
-    │   ├── image_001.jpg
-    │   └── ...
-    │
     ├── NORMAL/
-    │   ├── image_001.jpg
-    │   └── ...
-    │
     └── PNEUMONIA/
-        ├── image_001.jpg
-        └── ...
 ```
 
-Each subdirectory represents one class. `torchvision.datasets.ImageFolder` automatically assigns a numerical label based on the class directory names.
+The dataset is not included in the repository. `ImageFolder` derives class labels from the folder names, in alphabetical order: `COVID19`, `NORMAL`, `PNEUMONIA`.
 
-For example:
+Images are resized to **224 × 224** and converted to tensors. Training images also receive a random horizontal flip and a random rotation of up to 15 degrees. Test images are resized without random augmentation. The class counts are imbalanced, with Pneumonia making up most of the images, so accuracy should be considered alongside per-class and macro-averaged metrics.
 
-```text
-COVID19    → 0
-NORMAL     → 1
-PNEUMONIA  → 2
-```
+## 3. Model Architecture
 
----
-
-## 2.3 Image Characteristics
-
-The images in the dataset do **not** have a consistent size.
-
-### Training Set
-
-| Class     | Minimum Size (H, W) | Maximum Size (H, W) |
-| --------- | ------------------- | ------------------- |
-| COVID-19  | 224 × 224           | 5623 × 4757         |
-| Normal    | 984 × 496           | 2889 × 2713         |
-| Pneumonia | 382 × 127           | 2771 × 2272         |
-
-### Test Set
-
-| Class     | Minimum Size (H, W) | Maximum Size (H, W) |
-| --------- | ------------------- | ------------------- |
-| COVID-19  | 286 × 237           | 4248 × 4095         |
-| Normal    | 874 × 672           | 2914 × 2624         |
-| Pneumonia | 508 × 218           | 2160 × 2304         |
-
-The image dimensions vary significantly between samples.
-
-For example, the training set contains images ranging from:
-
-```text
-224 × 224
-```
-
-to:
-
-```text
-5623 × 4757
-```
-
-Therefore, the images cannot be directly combined into fixed-size batches.
-
----
-
-## 2.4 Image Resizing
-
-**Yes, the images need to be resized before being passed to this CNN.**
-
-The model expects a consistent input size, while the original dataset contains images with different dimensions.
-
-The preprocessing pipeline therefore uses:
-
-```python
-transforms.Resize((224, 224))
-```
-
-After resizing, every image has:
-
-```text
-Height = 224
-Width  = 224
-```
-
-For RGB images:
-
-```text
-224 × 224 × 3
-```
-
-After `ToTensor()`:
-
-```text
-3 × 224 × 224
-```
-
-This gives the CNN a consistent input shape for every sample.
-
-### Training preprocessing
-
-```python
-transform_train = transforms.Compose([
-    transforms.RandomHorizontalFlip(),
-    transforms.RandomRotation(15),
-    transforms.Resize((224, 224)),
-    transforms.ToTensor()
-])
-```
-
-The training set uses two augmentation techniques:
-
-* `RandomHorizontalFlip()` randomly flips images horizontally.
-* `RandomRotation(15)` randomly rotates images by up to ±15°.
-
-These transformations create variations of training images and can help reduce overfitting.
-
-### Testing preprocessing
-
-```python
-transform_test = transforms.Compose([
-    transforms.Resize((224, 224)),
-    transforms.ToTensor()
-])
-```
-
-The test set does not use random augmentation. Images are only resized and converted to tensors so that evaluation is performed on a consistent representation of the test data.
-
----
-
-# 3. CNN Model Architecture
-
-The project uses a custom CNN architecture inspired by the **VGG family**.
-
-The main idea is to use multiple `3×3` convolution layers followed by max-pooling layers.
-
-
-The architecture can be summarized as:
+The project uses a custom, VGG-inspired CNN, as illustrated below.
 
 <img width="1408" height="768" alt="Gemini_Generated_Image_vv5of6vv5of6vv5o" src="https://github.com/user-attachments/assets/28d081f0-bcb0-4624-84f7-9734adb74869" />
 
-Each convolutional block contains:
+The feature extractor has 17 convolution layers. Each convolution uses a 3 × 3 kernel, stride 1, and padding 1, followed by batch normalization and ReLU6. Seven 2 × 2 max-pooling layers reduce the spatial dimensions. The channel progression is:
 
 ```text
-Conv2d
-   ↓
-BatchNorm2d
-   ↓
-ReLU6
+3 → 16 → 16 → 32 → 32 → 64 → 64 → 128 → 128
+  → 256 → 256 → 256 → 512 → 512 → 512 → 512 → 512 → 512
 ```
 
-followed by Max Pooling at the specified positions.
+For a 224 × 224 input, the feature extractor outputs 512 × 1 × 1. The flattened features pass through a linear layer that produces three class logits.
 
-### Convolution
+## 4. Training Methodology
 
-The convolution layers use:
+Training is managed by `TrainService`. It learns from the training split in mini-batches, then measures performance on the test split at the end of every epoch. Test images are used for reporting only; their predictions do not contribute gradients or weight updates.
+
+### Configuration
+
+The defaults in [`configs/config.py`](configs/config.py) define the data pipeline, optimizer, training duration, and output locations:
+
+| Setting             | Default                               |
+| ------------------- | ------------------------------------- |
+| Device              | CUDA when available; otherwise CPU    |
+| Dataset directory   | `data/`                               |
+| Input size          | `224 × 224`                           |
+| Training rotation   | Up to 15 degrees                      |
+| Batch size          | 128                                   |
+| Data loader workers | 4                                     |
+| Epochs              | 10                                    |
+| Loss                | Cross-entropy                         |
+| Optimizer           | SGD                                   |
+| Learning rate       | 0.01                                  |
+| Momentum            | 0.9                                   |
+| Weight decay        | 0.0005                                |
+| Model weights       | `output/weights/cnn_model.pth`        |
+| Checkpoints         | `output/checkpoints/`, every 5 epochs |
+| Training history    | `output/training_history.json`        |
+
+CUDA is selected when PyTorch detects a compatible GPU; otherwise, training runs on the CPU. Checkpoint saving and training-history saving are enabled by default.
+
+### Input Batches
+
+`PrepareDataService` loads images from the class folders with PyTorch's `ImageFolder`. Each image is resized to 224 × 224 and converted to a tensor. During training, a random horizontal flip and a random rotation of up to 15 degrees are also applied. These transformations vary the training examples between passes; test images receive no random augmentation.
+
+The data loader groups up to 128 images into a mini-batch. Training batches are shuffled so the model sees examples in a different order each epoch. Test batches are not shuffled. With 5,144 training images, an epoch consists of about 41 mini-batches (the final batch may be smaller).
+
+### Weight Updates
+
+For every training batch, the model produces three raw scores (logits) per image, one for each class. `CrossEntropyLoss` compares those scores with the correct class IDs and returns a loss: a lower loss means the model assigned better scores to the correct classes. The optimizer then adjusts the model weights to reduce that loss:
 
 ```text
-Kernel size = 3 × 3
-Stride      = 1
-Padding     = 1
+images and labels → model logits → cross-entropy loss
+                                   ↓
+                         compute gradients
+                                   ↓
+                          update CNN weights
 ```
 
-Using `padding=1` with a `3×3` kernel and stride `1` preserves the spatial dimensions of the feature map.
+The optimizer is stochastic gradient descent (SGD) with learning rate `0.01`, momentum `0.9`, and weight decay `0.0005`. The learning rate controls update size. Momentum carries part of the previous update forward to smooth optimization, while weight decay discourages unnecessarily large weights. The training code clears old gradients, calculates new gradients by backpropagation, and applies an optimizer step for each batch. The training loss is logged every 60 batches.
 
-### Batch Normalization
+The default run processes the complete training set for 10 epochs. No class weighting or balanced sampler is configured, so the model sees the natural class distribution in the training data.
 
-`BatchNorm2d` normalizes intermediate activations and helps stabilize and accelerate the training process.
+### Test Evaluation and Metrics
 
-### ReLU6
+After each epoch, the model switches to evaluation mode and predicts labels for the test set without calculating gradients. The predicted class is the index of the largest logit. A scikit-learn classification report is logged after each evaluation.
 
-The model uses `ReLU6` as the activation function:
+The report includes precision (how many predictions for a class were correct), recall (how many examples of that class were found), and F1-score (a combined measure of precision and recall). Support is the number of test examples in each class. The macro average gives each class equal weight; the weighted average accounts for each class's number of examples. This distinction matters because the dataset contains many more Pneumonia images than COVID19 images. The test metrics are recorded at every epoch, but the code does not use a separate validation split.
 
-```text
-ReLU6(x) = min(max(0, x), 6)
-```
+### Saved Training Artifacts
 
-### Max Pooling
+Training history is written to `output/training_history.json` after every epoch and contains the epoch number and classification metrics. A checkpoint is saved every five epochs (epochs 5 and 10 by default) under `output/checkpoints/`; it includes the model weights, optimizer state, epoch number, and class labels for later inspection or use when continuing training. At the end of training, the final model weights are saved to `output/weights/cnn_model.pth`. `main.py` then reloads those weights and runs its single-image and folder prediction examples.
 
-The model uses:
+## 5. Results
 
-```python
-nn.MaxPool2d(kernel_size=2, stride=2)
-```
-
-to reduce the spatial dimensions of the feature maps.
-
-This gradually changes the representation from:
-
-```text
-224 × 224
-```
-
-to:
-
-```text
-112 × 112
-56 × 56
-28 × 28
-14 × 14
-7 × 7
-3 × 3
-1 × 1
-```
-
-while increasing the number of feature channels.
-
-### Classification Head
-
-After feature extraction, the output is:
-
-```text
-512 × 1 × 1
-```
-
-which is flattened into:
-
-```text
-512
-```
-
-features.
-
-The final fully connected layer is:
-
-```python
-nn.Linear(
-    in_features=512,
-    out_features=3
-)
-```
-
-It produces three logits corresponding to:
-
-```text
-COVID19
-NORMAL
-PNEUMONIA
-```
-
----
-
-# 4. Training Method
-
-## 4.1 DataLoader
-
-The datasets are loaded using PyTorch `DataLoader` objects.
-
-```python
-batch_size = 128
-```
-
-Therefore, the model processes up to **128 images per mini-batch**.
-
-For the training set:
-
-```python
-shuffle=True
-```
-
-is used to randomly reorder the samples between epochs.
-
-For the test set:
-
-```python
-shuffle=False
-```
-
-is used because the order of test samples does not need to be randomized.
-
----
-
-## 4.2 Loss Function
-
-The model uses **Cross Entropy Loss**:
-
-```python
-loss_func = nn.CrossEntropyLoss()
-```
-
-Cross Entropy Loss is commonly used for multi-class classification.
-
-The CNN produces three logits:
-
-```text
-[COVID19 score, NORMAL score, PNEUMONIA score]
-```
-
-and the loss compares these predictions with the correct class label.
-
-The training objective is to minimize this loss.
-
----
-
-## 4.3 Optimizer: SGD
-
-The model is trained using **Stochastic Gradient Descent (SGD)**:
-
-```python
-optimizer = torch.optim.SGD(
-    model.parameters(),
-    lr=0.01,
-    momentum=0.9,
-    weight_decay=5e-4
-)
-```
-
-The main parameters are:
-
-| Parameter     |  Value | Purpose                             |
-| ------------- | -----: | ----------------------------------- |
-| Learning rate | `0.01` | Controls the size of weight updates |
-| Momentum      |  `0.9` | Helps accelerate optimization       |
-| Weight decay  | `5e-4` | Provides regularization             |
-
-The basic training process for each mini-batch is:
-
-```text
-Input images
-     ↓
-Forward propagation
-     ↓
-Calculate predictions
-     ↓
-Calculate Cross Entropy Loss
-     ↓
-Backpropagation
-     ↓
-Calculate gradients
-     ↓
-SGD optimizer
-     ↓
-Update weights
-```
-
-The corresponding code is:
-
-```python
-outputs = model(images)
-loss = loss_func(outputs, labels)
-
-optimizer.zero_grad()
-loss.backward()
-optimizer.step()
-```
-
----
-
-## 4.4 Training Configuration
-
-The model is trained for:
-
-```python
-n_epoch = 10
-```
-
-Therefore, the entire training dataset is processed **10 times**.
-
-The training loop is:
-
-```text
-Epoch
-  │
-  ├── Train model on training set
-  │
-  ├── Evaluate on test set
-  │
-  └── Generate classification report
-```
-
----
-
-# 5. Achieved Results
-
-After training for 10 epochs, the CNN achieved the following results on the test set:
+The reported test-set classification results after 10 epochs are:
 
 ```text
               precision    recall  f1-score   support
@@ -505,192 +149,65 @@ After training for 10 epochs, the CNN achieved the following results on the test
 weighted avg       0.96      0.96      0.96      1288
 ```
 
-## 5.1 Overall Performance
+| Metric            | Result |
+| ----------------- | -----: |
+| Test images       |  1,288 |
+| Accuracy          |    96% |
+| Macro precision   |    97% |
+| Macro recall      |    95% |
+| Macro F1-score    |    96% |
+| Weighted F1-score |    96% |
 
-The model achieved:
+Pneumonia has the highest recall at 99%; Normal has the lowest recall at 89%. These results describe the reported experiment on this dataset and do not establish performance on other data or clinical validity.
 
-| Metric             |  Result |
-| ------------------ | ------: |
-| Test samples       |   1,288 |
-| Accuracy           | **96%** |
-| Macro Precision    | **97%** |
-| Macro Recall       | **95%** |
-| Macro F1-score     | **96%** |
-| Weighted Precision | **96%** |
-| Weighted Recall    | **96%** |
-| Weighted F1-score  | **96%** |
+## 6. How to Run the Program
 
-The model correctly classified approximately:
+### 1. Get the project and dataset
 
-```text
-1,288 × 0.96 ≈ 1,236 images
+```bash
+git clone https://github.com/programmerHoangBao/Convolutional-Neural-Network.git
+cd Convolutional-Neural-Network
 ```
 
----
+Download the dataset linked in the [Overview](#overview) and arrange it under `data/train/` and `data/test/` as shown in [Data](#data).
 
-## 5.2 Performance by Class
+### 2. Create and activate a virtual environment
 
-| Class     | Precision | Recall | F1-score |
-| --------- | --------: | -----: | -------: |
-| COVID19   |      0.98 |   0.97 |     0.97 |
-| NORMAL    |      0.96 |   0.89 |     0.92 |
-| PNEUMONIA |      0.96 |   0.99 |     0.97 |
-
-### COVID-19
-
-The model achieved an F1-score of **97%**, with:
-
-* Precision: **98%**
-* Recall: **97%**
-
-This indicates strong performance in identifying COVID-19 images.
-
-### Normal
-
-The model achieved:
-
-* Precision: **96%**
-* Recall: **89%**
-* F1-score: **92%**
-
-The lower recall indicates that the `NORMAL` class is the most challenging class for the model. Some normal images are incorrectly classified as COVID-19 or Pneumonia.
-
-### Pneumonia
-
-The model achieved:
-
-* Precision: **96%**
-* Recall: **99%**
-* F1-score: **97%**
-
-The **99% recall** indicates that the model successfully identifies most of the Pneumonia images in the test set.
-
----
-
-## 5.3 Interpretation
-
-Overall, the model demonstrates strong classification performance on this dataset, achieving a **96% accuracy** and **96% macro F1-score**.
-
-The best recall was obtained for:
-
-```text
-PNEUMONIA → 99%
+```bash
+python -m venv .venv
 ```
 
-while the lowest recall was:
+Activate it in Windows PowerShell:
 
-```text
-NORMAL → 89%
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-Because the dataset is imbalanced, especially with Pneumonia representing the majority class, accuracy should not be considered alone. The macro-averaged precision, recall, and F1-score provide additional information about performance across all three classes.
+On macOS or Linux:
 
-> These results are specific to this dataset and experimental configuration. They do not establish clinical validity or generalization to other hospitals, populations, imaging devices, or datasets.
-
----
-
-# 6. Project Pipeline
-
-The complete pipeline can be summarized as:
-
-```text
-Kaggle Dataset
-      │
-      ▼
-Load Images
-      │
-      ▼
-Resize to 224 × 224
-      │
-      ├── Training → Data Augmentation
-      │
-      └── Testing  → No Random Augmentation
-      │
-      ▼
-PyTorch DataLoader
-      │
-      ▼
-CNN Model
-      │
-      ├── Conv2D
-      ├── BatchNorm
-      ├── ReLU6
-      └── MaxPool
-      │
-      ▼
-Flatten
-      │
-      ▼
-Fully Connected Layer
-      │
-      ▼
-3 Class Logits
-      │
-      ▼
-Cross Entropy Loss
-      │
-      ▼
-Backpropagation
-      │
-      ▼
-SGD
-      │
-      ▼
-Updated Model
-      │
-      ▼
-Test Dataset
-      │
-      ▼
-Classification Report
+```bash
+source .venv/bin/activate
 ```
 
----
+### 3. Install dependencies
 
-# 7. Technologies
+Python 3.12 or later is recommended. Install the packages listed in `requirements.txt` and PyTorch with Torchvision:
 
-* **Python**
-* **PyTorch**
-* **Torchvision**
-* **Scikit-learn**
-* **NumPy**
-* **Matplotlib**
-* **Kaggle Dataset**
-* **CUDA GPU** for model training
+```bash
+python -m pip install -r requirements.txt
+python -m pip install torch torchvision
+```
 
----
+For NVIDIA GPU training, install a PyTorch build compatible with your GPU driver and CUDA setup. The application automatically uses CUDA when PyTorch reports it as available; otherwise it uses the CPU.
 
-# 8. Conclusion
+### 4. Create output folders and run
 
-This project demonstrates an end-to-end **CNN image classification pipeline** for chest X-ray images.
+Start training, evaluation, model saving, and the prediction examples with:
 
-The main steps include:
+```bash
+python main.py
+```
 
-1. Loading the COVID-19, Normal, and Pneumonia chest X-ray dataset.
-2. Resizing images to a fixed `224 × 224` resolution.
-3. Applying data augmentation to the training data.
-4. Building a VGG-inspired CNN architecture.
-5. Training with Cross Entropy Loss and SGD.
-6. Evaluating the model using precision, recall, F1-score, and accuracy.
+`main.py` also predicts one sample image at `data/test/COVID19/COVID19(460).jpg` and then predicts images under `data/test/`. If that sample filename is not present in your dataset, change the `image_path` value in `main.py` to the path of an existing image before running.
 
-The trained model achieved **96% accuracy** and **96% macro F1-score** on the test set, demonstrating strong performance on the provided dataset while also showing that the `NORMAL` class remains comparatively more difficult to classify.
-
-# 9. Installation Guide
-
-- You can run directly on Kaggle with the published project link: [CNN Chest X-Ray COVID-19 Pneumonia Notebook](https://www.kaggle.com/code/nhbuniversity/cnn-chest-xray-covid19-pneumonia)
-
-- You can also run it on your personal computer, but your machine must have at least the minimum configuration shown in the table below:
-  
-| Ingredient | Specifications |
-| --- | --- |
-| **CPU** | Intel Xeon CPU @ 2.00 GHz |
-| **EC/TC** | 2 cores / 4 threads |
-| **RAM** | 30 GB |
-| **GPU** | 2 × Tesla T4 |
-| **VRAM** | 15 GB per GPU |
-| **OS** | Linux x86_64 |
-
-- Python version 3.11.5.
-- Step 1: Clone project.
-- Step 2: Open the terminal in the project directory and run the command ```pip install -r requirements.txt ```
-- Step 3: Open the file cnn-chest-xray-covid19-pneumonia.ipynb and run it on compilers that support Jupyter notebooks such as VS Code, Anaconda, etc. 
+The saved model is written to `output/weights/cnn_model.pth`; checkpoints and training metrics are written under `output/checkpoints/` and `output/training_history.json`.
